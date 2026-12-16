@@ -52,8 +52,6 @@ export interface StartAgentRunOptions {
   uploadedImages?: readonly UploadedImage[];
   /** Per-message uploaded images for multi-row queued batches so images never leak across rows. */
   uploadedImagesByMessageId?: ReadonlyMap<string, readonly UploadedImage[]>;
-  /** Publish canonical prompt before turn_started and gate start settlement on prompt publication. */
-  publishPromptBeforeTurnStart?: boolean;
   /** Ask the provider to deny permissions blocking this steer. */
   clearPendingPermissions?: boolean;
   /** Exclusive switch reservation token handed off from `switchAgentProvider` into `streamAgent`. */
@@ -64,20 +62,18 @@ function toSubmissionOptions(
   runOptions: AgentRunOptions | undefined,
   uploadedImages: readonly UploadedImage[] | undefined,
   uploadedImagesByMessageId?: ReadonlyMap<string, readonly UploadedImage[]>,
-  publishPromptBeforeTurnStart?: boolean,
 ): AgentPromptSubmissionOptions | undefined {
   const hasImages = Boolean(uploadedImages && uploadedImages.length > 0);
   const hasPerMessageImages = Boolean(
     uploadedImagesByMessageId && uploadedImagesByMessageId.size > 0,
   );
-  if (!hasImages && !hasPerMessageImages && !publishPromptBeforeTurnStart) {
+  if (!hasImages && !hasPerMessageImages) {
     return runOptions;
   }
   return {
     ...runOptions,
     ...(hasImages ? { uploadedImages } : {}),
     ...(hasPerMessageImages ? { uploadedImagesByMessageId } : {}),
-    ...(publishPromptBeforeTurnStart ? { publishPromptBeforeTurnStart: true } : {}),
   };
 }
 
@@ -109,7 +105,6 @@ async function steerOrReplaceActiveRun(
     options.runOptions,
     options.uploadedImages,
     options.uploadedImagesByMessageId,
-    options.publishPromptBeforeTurnStart,
   );
   const steerOptions =
     submissionOptions || options.clearPendingPermissions || options.replaceRunning === false
@@ -151,7 +146,6 @@ async function startOrReplaceRun(
     options?.runOptions,
     options?.uploadedImages,
     options?.uploadedImagesByMessageId,
-    options?.publishPromptBeforeTurnStart,
   );
   const replaced = Boolean(options?.replaceRunning && agentManager.hasInFlightRun(agentId));
   const iterator = replaced
@@ -357,8 +351,6 @@ export interface SendPromptToAgentParams {
   uploadedImages?: readonly UploadedImage[];
   /** Per-message uploaded images for multi-row queued batches so images never leak across rows. */
   uploadedImagesByMessageId?: ReadonlyMap<string, readonly UploadedImage[]>;
-  /** Publish canonical prompt before turn_started and gate start settlement on prompt publication. */
-  publishPromptBeforeTurnStart?: boolean;
   source?: AgentPromptSource;
   messageId?: string;
   activeTurnBehavior?: ActiveTurnBehavior;
@@ -596,7 +588,6 @@ export async function sendPreparedPromptToAgent(
     runOptions: params.runOptions,
     uploadedImages: params.uploadedImages,
     uploadedImagesByMessageId: params.uploadedImagesByMessageId,
-    publishPromptBeforeTurnStart: params.publishPromptBeforeTurnStart,
   });
 }
 
